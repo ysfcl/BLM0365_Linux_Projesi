@@ -36,10 +36,19 @@ hedef_kontrol() {
     [ -d "$1" ] || hata_cik "Hedef dizin bulunamadı: $1"
 }
 
-# Herkesin yazabildiği dosyaları listeler
 herkese_yazilabilir_bul() {
     local dizin="$1"
     find "$dizin" -type f -perm -0002 2>> "$LOG_DOSYASI"
+}
+
+sahipsiz_bul() {
+    local dizin="$1"
+    find "$dizin" \( -nouser -o -nogroup \) 2>> "$LOG_DOSYASI"
+}
+
+calistirilabilir_betik_bul() {
+    local dizin="$1"
+    find "$dizin" -type f \( -name "*.sh" -o -name "*.py" \) -perm /111 2>> "$LOG_DOSYASI"
 }
 
 main() {
@@ -47,6 +56,9 @@ main() {
     hedef_kontrol "$HEDEF_DIZIN"
     log_yaz BILGI "Araç başlatıldı, hedef dizin: $HEDEF_DIZIN"
     herkese_yazilabilir_bul "$HEDEF_DIZIN"
+    herkese_yazilabilir_bul "$HEDEF_DIZIN"
+    sahipsiz_bul "$HEDEF_DIZIN"
+    calistirilabilir_betik_bul "$HEDEF_DIZIN"
     echo "Dosya İzin Denetçisi"
 }
 
