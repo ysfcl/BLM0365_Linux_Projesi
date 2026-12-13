@@ -36,10 +36,17 @@ hedef_kontrol() {
     [ -d "$1" ] || hata_cik "Hedef dizin bulunamadı: $1"
 }
 
+# Herkesin yazabildiği dosyaları listeler
+herkese_yazilabilir_bul() {
+    local dizin="$1"
+    find "$dizin" -type f -perm -0002 2>> "$LOG_DOSYASI"
+}
+
 main() {
     bagimlilik_kontrol
     hedef_kontrol "$HEDEF_DIZIN"
     log_yaz BILGI "Araç başlatıldı, hedef dizin: $HEDEF_DIZIN"
+    herkese_yazilabilir_bul "$HEDEF_DIZIN"
     echo "Dosya İzin Denetçisi"
 }
 
