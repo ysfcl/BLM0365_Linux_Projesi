@@ -1,0 +1,8 @@
+# Log ve rapor dosyaları
+*.log
+izin-raporu.txt
+
+# Editör artıkları
+*~
+*.swp
+.vscode/
