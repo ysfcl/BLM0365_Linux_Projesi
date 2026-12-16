@@ -91,11 +91,73 @@ rapor_uret() {
     echo "Rapor yazıldı: $RAPOR_DOSYASI"
 }
 
+# Root olup olmadığını denetler
+root_mu() {
+    [ "$(id -u)" -eq 0 ]
+}
+
+# Evet/hayır onayı alır, ONAY_ATLA=1 ise sormadan evet sayar
+onay_al() {
+    local cevap
+    [ "$ONAY_ATLA" = "1" ] && return 0
+    read -r -p "$1 [e/H]: " cevap
+    [[ "$cevap" =~ ^[eE]$ ]]
+}
+
+# Tek dosyanın iznini değiştirir: izin_degistir 640 dosya
+izin_degistir() {
+    local izin="${1:-}" dosya="${2:-}"
+    [[ "$izin" =~ ^[0-7]{3,4}$ ]] || hata_cik "Geçersiz izin kodu: '$izin'"
+    [ -e "$dosya" ] || hata_cik "Dosya bulunamadı: '$dosya'"
+    onay_al "$dosya izni $izin yapılsın mı?" || { log_yaz BILGI "İptal edildi: $dosya"; return 0; }
+    if chmod "$izin" "$dosya" 2>> "$LOG_DOSYASI"; then
+        log_yaz BILGI "chmod $izin $dosya"
+        echo "Tamam: $dosya -> $izin"
+    else
+        hata_cik "chmod başarısız: $dosya"
+    fi
+}
+
+# Tek dosyanın sahibini değiştirir: sahip_degistir kullanici dosya
+sahip_degistir() {
+    local sahip="${1:-}" dosya="${2:-}"
+    root_mu || hata_cik "chown için root yetkisi gerekir, sudo ile çalıştırın"
+    id "$sahip" > /dev/null 2>&1 || hata_cik "Kullanıcı bulunamadı: '$sahip'"
+    [ -e "$dosya" ] || hata_cik "Dosya bulunamadı: '$dosya'"
+    onay_al "$dosya sahibi $sahip yapılsın mı?" || { log_yaz BILGI "İptal edildi: $dosya"; return 0; }
+    if chown "$sahip" "$dosya" 2>> "$LOG_DOSYASI"; then
+        log_yaz BILGI "chown $sahip $dosya"
+        echo "Tamam: $dosya sahibi -> $sahip"
+    else
+        hata_cik "chown başarısız: $dosya"
+    fi
+}
+
+# Dizine izin şablonu uygular (dizinler DIZIN_IZNI, dosyalar DOSYA_IZNI)
+sablon_uygula() {
+    local dizin
+    dizin="$(realpath -- "${1:-}" 2>/dev/null)" || hata_cik "Geçersiz dizin: '${1:-}'"
+    [ -d "$dizin" ] || hata_cik "Dizin bulunamadı: $dizin"
+    case "$dizin" in
+        /|/bin|/boot|/dev|/etc|/lib*|/proc|/sbin|/sys|/usr|/var|"$HOME")
+            hata_cik "Güvenlik: bu dizine şablon uygulanamaz: $dizin" ;;
+    esac
+    onay_al "$dizin altında dizinler $DIZIN_IZNI, dosyalar $DOSYA_IZNI yapılsın mı?" \
+        || { log_yaz BILGI "Şablon iptal edildi: $dizin"; return 0; }
+    find "$dizin" -type d -exec chmod "$DIZIN_IZNI" {} + 2>> "$LOG_DOSYASI"
+    find "$dizin" -type f -exec chmod "$DOSYA_IZNI" {} + 2>> "$LOG_DOSYASI"
+    log_yaz BILGI "Şablon uygulandı: $dizin ($DIZIN_IZNI/$DOSYA_IZNI)"
+    echo "Şablon uygulandı: $dizin"
+}
+
 yardim_goster() {
     echo "Kullanım: ./arac.sh [parametre]"
     echo "  --tara     Taramaları çalıştırıp ekrana yazar"
     echo "  --rapor    Raporu dosyaya yazar"
     echo "  --yardim   Bu yardım metnini gösterir"
+    echo "  --izin KOD DOSYA       Dosyanın iznini değiştirir"
+    echo "  --sahip KULLANICI DOSYA  Dosyanın sahibini değiştirir (root)"
+    echo "  --sablon [DIZIN]       İzin şablonunu uygular"
 }
 
 main() {
@@ -107,6 +169,9 @@ main() {
     case "$komut" in
         --tara)   tara_hepsi "$HEDEF_DIZIN" ;;
         --rapor)  rapor_uret "$HEDEF_DIZIN" ;;
+        --izin)   izin_degistir "${2:-}" "${3:-}" ;;
+        --sahip)  sahip_degistir "${2:-}" "${3:-}" ;;
+        --sablon) sablon_uygula "${2:-$HEDEF_DIZIN}" ;;
         --yardim|-h|"") yardim_goster ;;
         *) hata_cik "Bilinmeyen parametre: $komut (yardım için --yardim)" ;;
     esac
