@@ -51,15 +51,65 @@ calistirilabilir_betik_bul() {
     find "$dizin" -type f \( -name "*.sh" -o -name "*.py" \) -perm /111 2>> "$LOG_DOSYASI"
 }
 
+# Üç taramayı başlıklarıyla birlikte çalıştırır
+tara_hepsi() {
+    local dizin="$1"
+    echo "--- Herkese yazılabilir dosyalar ---"
+    herkese_yazilabilir_bul "$dizin"
+    echo
+    echo "--- Sahibi olmayan dosyalar ---"
+    sahipsiz_bul "$dizin"
+    echo
+    echo "--- Çalıştırma izni olan betikler ---"
+    calistirilabilir_betik_bul "$dizin"
+}
+
+# Dizindeki dosyaları izin koduna göre sayar
+izin_dagilimi() {
+    local dizin="$1"
+    find "$dizin" -type f -printf '%m %p\n' 2>> "$LOG_DOSYASI" \
+        | grep -E '^[0-7]{3,4} ' \
+        | sort \
+        | awk '{adet[$1]++} END {for (izin in adet) print izin, adet[izin]}' \
+        | sort -n
+}
+
+# Raporu RAPOR_DOSYASI'na yazar
+rapor_uret() {
+    local dizin="$1"
+    {
+        echo "=== Dosya İzin Denetçisi Raporu ==="
+        echo "Tarih : $(date '+%Y-%m-%d %H:%M:%S')"
+        echo "Dizin : $dizin"
+        echo
+        tara_hepsi "$dizin"
+        echo
+        echo "--- İzin dağılımı (izin kodu, dosya sayısı) ---"
+        izin_dagilimi "$dizin"
+    } > "$RAPOR_DOSYASI" 2>> "$LOG_DOSYASI"
+    log_yaz BILGI "Rapor yazıldı: $RAPOR_DOSYASI"
+    echo "Rapor yazıldı: $RAPOR_DOSYASI"
+}
+
+yardim_goster() {
+    echo "Kullanım: ./arac.sh [parametre]"
+    echo "  --tara     Taramaları çalıştırıp ekrana yazar"
+    echo "  --rapor    Raporu dosyaya yazar"
+    echo "  --yardim   Bu yardım metnini gösterir"
+}
+
 main() {
+    local komut="${1:-}"
     bagimlilik_kontrol
     hedef_kontrol "$HEDEF_DIZIN"
-    log_yaz BILGI "Araç başlatıldı, hedef dizin: $HEDEF_DIZIN"
-    herkese_yazilabilir_bul "$HEDEF_DIZIN"
-    herkese_yazilabilir_bul "$HEDEF_DIZIN"
-    sahipsiz_bul "$HEDEF_DIZIN"
-    calistirilabilir_betik_bul "$HEDEF_DIZIN"
-    echo "Dosya İzin Denetçisi"
+    log_yaz BILGI "Araç başlatıldı, parametre: ${komut:-yok}"
+
+    case "$komut" in
+        --tara)   tara_hepsi "$HEDEF_DIZIN" ;;
+        --rapor)  rapor_uret "$HEDEF_DIZIN" ;;
+        --yardim|-h|"") yardim_goster ;;
+        *) hata_cik "Bilinmeyen parametre: $komut (yardım için --yardim)" ;;
+    esac
 }
 
 main "$@"
