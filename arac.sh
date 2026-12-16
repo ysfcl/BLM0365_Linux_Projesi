@@ -150,6 +150,31 @@ sablon_uygula() {
     echo "Şablon uygulandı: $dizin"
 }
 
+CRON_ISARETI="# izin-denetcisi"
+
+# Rapor üretimini crontab'a ekler: cron_ekle "0 2 * * *"
+cron_ekle() {
+    local zaman="${1:-0 2 * * *}"
+    command -v crontab > /dev/null 2>&1 || hata_cik "crontab bulunamadı"
+    [[ "$zaman" =~ ^([0-9*/,-]+[[:space:]]+){4}[0-9*/,-]+$ ]] \
+        || hata_cik "Geçersiz cron zamanı: '$zaman' (örnek: \"0 2 * * *\")"
+    {
+        crontab -l 2>/dev/null | grep -vF "$CRON_ISARETI"
+        echo "$zaman $PROJE_DIZINI/arac.sh --rapor $CRON_ISARETI"
+    } | crontab - || hata_cik "crontab güncellenemedi"
+    log_yaz BILGI "Cron eklendi: $zaman"
+    echo "Cron eklendi: $zaman"
+}
+
+# Araca ait cron satırını kaldırır
+cron_kaldir() {
+    command -v crontab > /dev/null 2>&1 || hata_cik "crontab bulunamadı"
+    crontab -l 2>/dev/null | grep -vF "$CRON_ISARETI" | crontab - \
+        || hata_cik "crontab güncellenemedi"
+    log_yaz BILGI "Cron kaldırıldı"
+    echo "Cron kaldırıldı"
+}
+
 yardim_goster() {
     echo "Kullanım: ./arac.sh [parametre]"
     echo "  --tara     Taramaları çalıştırıp ekrana yazar"
@@ -172,6 +197,8 @@ main() {
         --izin)   izin_degistir "${2:-}" "${3:-}" ;;
         --sahip)  sahip_degistir "${2:-}" "${3:-}" ;;
         --sablon) sablon_uygula "${2:-$HEDEF_DIZIN}" ;;
+        --cron-ekle)   cron_ekle "${2:-}" ;;
+        --cron-kaldir) cron_kaldir ;;
         --yardim|-h|"") yardim_goster ;;
         *) hata_cik "Bilinmeyen parametre: $komut (yardım için --yardim)" ;;
     esac
