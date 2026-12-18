@@ -230,6 +230,69 @@ tui_menu() {
     done
 }
 
+# yad ile metin penceresi gösterir
+gui_goster() {
+    printf '%s\n' "$2" | yad --text-info --title="$1" --no-markup \
+        --width=760 --height=480 --wrap --button="Tamam:0"
+}
+
+# yad ile girdi alır, iptalde 1 döner: gui_girdi "soru" "varsayılan"
+gui_girdi() {
+    yad --entry --title="Dosya İzin Denetçisi" --no-markup --text="$1" \
+        --entry-text="${2:-}" --width=520
+}
+
+# Evet/Hayır sorar
+gui_onay() {
+    yad --question --title="Onay" --no-markup --text="$1" \
+        --button="Evet:0" --button="Hayır:1"
+}
+
+gui_menu() {
+    command -v yad > /dev/null 2>&1 \
+        || hata_cik "yad bulunamadı (sudo apt install yad)"
+    [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] \
+        || hata_cik "Grafik ortam bulunamadı, terminalden --tui kullanın"
+    local secim cikti dosya kod kullanici dizin zaman
+
+    while true; do
+        secim=$(yad --list --title="Dosya İzin Denetçisi" --no-markup \
+            --text="Bir işlem seçin" --width=460 --height=380 \
+            --column="No" --column="İşlem" --print-column=1 --separator="" \
+            --button="Seç:0" --button="Çıkış:1" \
+            1 "Tara" 2 "Rapor üret" 3 "Dosya izni değiştir" \
+            4 "Dosya sahibi değiştir" 5 "İzin şablonu uygula" \
+            6 "Cron ekle" 7 "Cron kaldır") || break
+        secim="${secim%%|*}"
+
+        case "$secim" in
+            1) cikti=$(tara_hepsi "$HEDEF_DIZIN" 2>&1)
+               gui_goster "Tarama sonucu" "$cikti" ;;
+            2) cikti=$(rapor_uret "$HEDEF_DIZIN" 2>&1)
+               gui_goster "Rapor" "$cikti" ;;
+            3) dosya=$(gui_girdi "Dosya yolu:" "$HEDEF_DIZIN/") || continue
+               kod=$(gui_girdi "Yeni izin kodu (örnek 644):") || continue
+               gui_onay "$dosya izni $kod yapılsın mı?" || continue
+               cikti=$(ONAY_ATLA=1 izin_degistir "$kod" "$dosya" 2>&1)
+               gui_goster "Sonuç" "$cikti" ;;
+            4) dosya=$(gui_girdi "Dosya yolu:" "$HEDEF_DIZIN/") || continue
+               kullanici=$(gui_girdi "Yeni sahip (kullanıcı adı):") || continue
+               gui_onay "$dosya sahibi $kullanici yapılsın mı?" || continue
+               cikti=$(ONAY_ATLA=1 sahip_degistir "$kullanici" "$dosya" 2>&1)
+               gui_goster "Sonuç" "$cikti" ;;
+            5) dizin=$(gui_girdi "Dizin yolu:" "$HEDEF_DIZIN") || continue
+               gui_onay "$dizin altında dizinler $DIZIN_IZNI, dosyalar $DOSYA_IZNI yapılsın mı?" || continue
+               cikti=$(ONAY_ATLA=1 sablon_uygula "$dizin" 2>&1)
+               gui_goster "Sonuç" "$cikti" ;;
+            6) zaman=$(gui_girdi "Cron zamanı:" "0 2 * * *") || continue
+               cikti=$(cron_ekle "$zaman" 2>&1)
+               gui_goster "Sonuç" "$cikti" ;;
+            7) cikti=$(cron_kaldir 2>&1)
+               gui_goster "Sonuç" "$cikti" ;;
+        esac
+    done
+}
+
 yardim_goster() {
     echo "Kullanım: ./arac.sh [parametre]"
     echo "  --tara     Taramaları çalıştırıp ekrana yazar."
@@ -238,6 +301,9 @@ yardim_goster() {
     echo "  --izin KOD DOSYA       Dosyanın iznini değiştirir."
     echo "  --sahip KULLANICI DOSYA  Dosyanın sahibini değiştirir (root)."
     echo "  --tui      Terminal menüsünü (whiptail) açar."
+    echo "  --gui      Grafik menüyü (yad) açar."
+    echo "  --cron-ekle [ZAMAN]   Raporu crontab'a ekler."
+    echo "  --cron-kaldir         Crontab satırını kaldırır."
     echo "  --sablon [DIZIN]       İzin şablonunu uygular."
 }
 
@@ -256,6 +322,7 @@ main() {
         --cron-ekle)   cron_ekle "${2:-}" ;;
         --cron-kaldir) cron_kaldir ;;
         --tui)    tui_menu ;;
+        --gui)    gui_menu ;;
         --yardim|-h|"") yardim_goster ;;
         *) hata_cik "Bilinmeyen parametre: $komut (yardım için --yardim)" ;;
     esac
