@@ -175,14 +175,70 @@ cron_kaldir() {
     echo "Cron kaldırıldı"
 }
 
+# whiptail ile metin kutusu gösterir
+tui_goster() {
+    whiptail --title "$1" --scrolltext --msgbox "$2" 22 78
+}
+
+# whiptail ile girdi alır, iptalde 1 döner: tui_girdi "soru" "varsayılan"
+tui_girdi() {
+    whiptail --title "Dosya İzin Denetçisi" --inputbox "$1" 10 70 "${2:-}" 3>&1 1>&2 2>&3
+}
+
+tui_menu() {
+    command -v whiptail > /dev/null 2>&1 \
+        || hata_cik "whiptail bulunamadı (sudo apt install whiptail)"
+    local secim cikti dosya kod kullanici dizin zaman
+
+    while true; do
+        secim=$(whiptail --title "Dosya İzin Denetçisi" --menu "Bir işlem seçin" 20 70 8 \
+            1 "Tara" \
+            2 "Rapor üret" \
+            3 "Dosya izni değiştir" \
+            4 "Dosya sahibi değiştir" \
+            5 "İzin şablonu uygula" \
+            6 "Cron ekle" \
+            7 "Cron kaldır" \
+            0 "Çıkış" 3>&1 1>&2 2>&3) || break
+
+        case "$secim" in
+            1) cikti=$(tara_hepsi "$HEDEF_DIZIN" 2>&1)
+               tui_goster "Tarama sonucu" "$cikti" ;;
+            2) cikti=$(rapor_uret "$HEDEF_DIZIN" 2>&1)
+               tui_goster "Rapor" "$cikti" ;;
+            3) dosya=$(tui_girdi "Dosya yolu:" "$HEDEF_DIZIN/") || continue
+               kod=$(tui_girdi "Yeni izin kodu (örnek 644):") || continue
+               whiptail --yesno "$dosya izni $kod yapılsın mı?" 10 70 || continue
+               cikti=$(ONAY_ATLA=1 izin_degistir "$kod" "$dosya" 2>&1)
+               tui_goster "Sonuç" "$cikti" ;;
+            4) dosya=$(tui_girdi "Dosya yolu:" "$HEDEF_DIZIN/") || continue
+               kullanici=$(tui_girdi "Yeni sahip (kullanıcı adı):") || continue
+               whiptail --yesno "$dosya sahibi $kullanici yapılsın mı?" 10 70 || continue
+               cikti=$(ONAY_ATLA=1 sahip_degistir "$kullanici" "$dosya" 2>&1)
+               tui_goster "Sonuç" "$cikti" ;;
+            5) dizin=$(tui_girdi "Dizin yolu:" "$HEDEF_DIZIN") || continue
+               whiptail --yesno "$dizin altında dizinler $DIZIN_IZNI, dosyalar $DOSYA_IZNI yapılsın mı?" 10 70 || continue
+               cikti=$(ONAY_ATLA=1 sablon_uygula "$dizin" 2>&1)
+               tui_goster "Sonuç" "$cikti" ;;
+            6) zaman=$(tui_girdi "Cron zamanı:" "0 2 * * *") || continue
+               cikti=$(cron_ekle "$zaman" 2>&1)
+               tui_goster "Sonuç" "$cikti" ;;
+            7) cikti=$(cron_kaldir 2>&1)
+               tui_goster "Sonuç" "$cikti" ;;
+            0) break ;;
+        esac
+    done
+}
+
 yardim_goster() {
     echo "Kullanım: ./arac.sh [parametre]"
-    echo "  --tara     Taramaları çalıştırıp ekrana yazar"
-    echo "  --rapor    Raporu dosyaya yazar"
-    echo "  --yardim   Bu yardım metnini gösterir"
-    echo "  --izin KOD DOSYA       Dosyanın iznini değiştirir"
-    echo "  --sahip KULLANICI DOSYA  Dosyanın sahibini değiştirir (root)"
-    echo "  --sablon [DIZIN]       İzin şablonunu uygular"
+    echo "  --tara     Taramaları çalıştırıp ekrana yazar."
+    echo "  --rapor    Raporu dosyaya yazar."
+    echo "  --yardim   Bu yardım metnini gösterir."
+    echo "  --izin KOD DOSYA       Dosyanın iznini değiştirir."
+    echo "  --sahip KULLANICI DOSYA  Dosyanın sahibini değiştirir (root)."
+    echo "  --tui      Terminal menüsünü (whiptail) açar."
+    echo "  --sablon [DIZIN]       İzin şablonunu uygular."
 }
 
 main() {
@@ -199,6 +255,7 @@ main() {
         --sablon) sablon_uygula "${2:-$HEDEF_DIZIN}" ;;
         --cron-ekle)   cron_ekle "${2:-}" ;;
         --cron-kaldir) cron_kaldir ;;
+        --tui)    tui_menu ;;
         --yardim|-h|"") yardim_goster ;;
         *) hata_cik "Bilinmeyen parametre: $komut (yardım için --yardim)" ;;
     esac
