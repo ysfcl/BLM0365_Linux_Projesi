@@ -5,6 +5,7 @@ AYAR_DOSYASI="$PROJE_DIZINI/ayarlar.conf"
 GEREKLI_ARACLAR=(find stat chmod chown grep awk sort realpath id)
 
 if [ -f "$AYAR_DOSYASI" ]; then
+    # shellcheck source=ayarlar.conf
     source "$AYAR_DOSYASI"
 else
     echo "Hata: ayar dosyası bulunamadı: $AYAR_DOSYASI" >&2
