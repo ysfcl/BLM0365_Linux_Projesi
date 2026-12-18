@@ -2,7 +2,7 @@
 set -u
 PROJE_DIZINI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AYAR_DOSYASI="$PROJE_DIZINI/ayarlar.conf"
-GEREKLI_ARACLAR=(find stat chmod chown)
+GEREKLI_ARACLAR=(find stat chmod chown grep awk sort realpath id)
 
 if [ -f "$AYAR_DOSYASI" ]; then
     source "$AYAR_DOSYASI"
