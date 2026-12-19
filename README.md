@@ -101,10 +101,15 @@ BLM0365_Linux_Projesi/
 ## Ekran görüntüleri
 ###CLI
 ![Yardım Kipi](docs/yardim.jpeg)
+
 ![Tarama Kipi](docs/tara.jpeg)
+
 ![Rapor Kipi](docs/rapor.jpeg)
+
 ![Şablon Kipi](docs/sablon.jpeg)
+
 ![Cron Kipi](docs/cron.jpeg)
+
 ![Geçersiz Kip Örneği](docs/gecersiz_kip.jpeg)
 
 ### TUI
