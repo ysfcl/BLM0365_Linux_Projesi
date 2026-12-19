@@ -185,6 +185,24 @@ cron_kaldir() {
     echo "Cron kaldırıldı"
 }
 
+# Araca ait cron satırını gösterir
+cron_durumu() {
+    local satir
+    satir="$(crontab -l 2>/dev/null | grep -F "$CRON_ISARETI")"
+    if [ -n "$satir" ]; then
+        echo "Zamanlanmış görev var:"
+        echo "$satir"
+    else
+        echo "Zamanlanmış görev yok"
+    fi
+}
+
+# Son üretilen raporu (elle ya da cron ile) gösterir
+rapor_goster() {
+    [ -f "$RAPOR_DOSYASI" ] || hata_cik "Henüz rapor yok: $RAPOR_DOSYASI (önce --rapor çalıştırın)"
+    cat "$RAPOR_DOSYASI"
+}
+
 # whiptail ile metin kutusu gösterilir
 tui_goster() {
     whiptail --title "$1" --scrolltext --msgbox " $2" 22 78
@@ -209,6 +227,8 @@ tui_menu() {
             5 "İzin şablonu uygula" \
             6 "Cron ekle" \
             7 "Cron kaldır" \
+            8 "Cron durumu" \
+            9 "Son raporu göster" \
             0 "Çıkış" 3>&1 1>&2 2>&3) || break
 
         case "$secim" in
@@ -235,6 +255,10 @@ tui_menu() {
                tui_goster "Sonuç" "$cikti" ;;
             7) cikti=$(cron_kaldir 2>&1)
                tui_goster "Sonuç" "$cikti" ;;
+            8) cikti=$(cron_durumu 2>&1)
+               tui_goster "Cron durumu" "$cikti" ;;
+            9) cikti=$(rapor_goster 2>&1)
+               tui_goster "Son rapor" "$cikti" ;;
             0) break ;;
         esac
     done
@@ -272,7 +296,8 @@ gui_menu() {
             --button="Seç:0" --button="Çıkış:1" \
             1 "Tara" 2 "Rapor üret" 3 "Dosya izni değiştir" \
             4 "Dosya sahibi değiştir" 5 "İzin şablonu uygula" \
-            6 "Cron ekle" 7 "Cron kaldır") || break
+            6 "Cron ekle" 7 "Cron kaldır" 8 "Cron durumu"
+            9 "Son raporu göster") || break
         secim="${secim%%|*}"
 
         case "$secim" in
@@ -299,6 +324,10 @@ gui_menu() {
                gui_goster "Sonuç" "$cikti" ;;
             7) cikti=$(cron_kaldir 2>&1)
                gui_goster "Sonuç" "$cikti" ;;
+            8) cikti=$(cron_durumu 2>&1)
+               gui_goster "Cron durumu" "$cikti" ;;
+            9) cikti=$(rapor_goster 2>&1)
+               gui_goster "Son rapor" "$cikti" ;;
         esac
     done
 }
@@ -314,6 +343,8 @@ yardim_goster() {
     echo "  --gui      Grafik menüyü (yad) açar."
     echo "  --cron-ekle [ZAMAN]   Raporu crontab'a ekler."
     echo "  --cron-kaldir         Crontab satırını kaldırır."
+    echo "  --cron-durum          Zamanlanmış görevi gösterir."
+    echo "  --son-rapor           Son üretilen raporu gösterir."
     echo "  --sablon [DIZIN]       İzin şablonunu uygular."
 }
 
@@ -331,6 +362,8 @@ main() {
         --sablon) sablon_uygula "${2:-$HEDEF_DIZIN}" ;;
         --cron-ekle)   cron_ekle "${2:-}" ;;
         --cron-kaldir) cron_kaldir ;;
+        --cron-durum) cron_durumu ;;
+        --son-rapor)  rapor_goster ;;
         --tui)    tui_menu ;;
         --gui)    gui_menu ;;
         --yardim|-h|"") yardim_goster ;;
