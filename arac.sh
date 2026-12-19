@@ -185,12 +185,12 @@ cron_kaldir() {
     echo "Cron kaldırıldı"
 }
 
-# whiptail ile metin kutusu gösterir
+# whiptail ile metin kutusu gösterilir
 tui_goster() {
-    whiptail --title "$1" --scrolltext --msgbox "$2" 22 78
+    whiptail --title "$1" --scrolltext --msgbox " $2" 22 78
 }
 
-# whiptail ile girdi alır, iptalde 1 döner: tui_girdi "soru" "varsayılan"
+# whiptail ile girdi alınır, iptalde 1 döndürülür: tui_girdi "soru" "varsayılan"
 tui_girdi() {
     whiptail --title "Dosya İzin Denetçisi" --inputbox "$1" 10 70 "${2:-}" 3>&1 1>&2 2>&3
 }
