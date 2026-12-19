@@ -16,4 +16,8 @@ chmod 755 "$HEDEF/betik.sh"
 touch "$HEDEF/normal.txt"
 chmod 644 "$HEDEF/normal.txt"
 
+# SUID biti açık dosya
+touch "$HEDEF/suid-dosya"
+chmod 4755 "$HEDEF/suid-dosya"
+
 echo "Test dizini hazır: $HEDEF"

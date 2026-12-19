@@ -52,6 +52,12 @@ calistirilabilir_betik_bul() {
     find "$dizin" -type f \( -name "*.sh" -o -name "*.py" \) -perm /111 2>> "$LOG_DOSYASI"
 }
 
+# SUID veya SGID biti açık dosyaları listeler
+suid_sgid_bul() {
+    local dizin="$1"
+    find "$dizin" -type f \( -perm -4000 -o -perm -2000 \) 2>> "$LOG_DOSYASI"
+}
+
 # Üç taramayı başlıklarıyla birlikte çalıştırır
 tara_hepsi() {
     local dizin="$1"
@@ -63,6 +69,9 @@ tara_hepsi() {
     echo
     echo "--- Çalıştırma izni olan betikler ---"
     calistirilabilir_betik_bul "$dizin"
+    echo
+    echo "--- SUID/SGID biti açık dosyalar ---"
+    suid_sgid_bul "$dizin"
 }
 
 # Dizindeki dosyaları izin koduna göre sayar
