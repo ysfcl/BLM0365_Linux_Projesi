@@ -1,16 +1,43 @@
 # Dosya İzin Denetçisi
-Pardus için dosya izinlerini denetleyen Bash aracı.
+Pardus için dosya izinlerini denetleyen Bash aracı. Bir dizin ağacında riskli izinli dosyaları (herkese yazılabilir, sahibi olmayan, çalıştırma izni olan betikler, SUID/SGID) bulur, raporlar, izin ve sahip değiştirir, izin şablonu uygular ve cron ile zamanlanabilir. BLM0365 dersi 2026-2027 Güz dönemi projesidir.
 
 ## Özellikler
-- Tarama
-- Rapor
-- İzin / Sahip Değiştirme
-- Şablon
-- Cron 
+- Tarama: herkese yazılabilir dosyalar, sahibi olmayan dosyalar, çalıştırma izni olan betikler, SUID/SGID biti açık dosyalar
+- Rapor: tarih, dizin, tarama sonuçları ve izin dağılımı
+- Dosya izni ve sahibi değiştirme (onay alınır)
+- İzin şablonu uygulama (dizinler 755, dosyalar 644; kritik sistem dizinleri korunur)
+- Cron ile zamanlanmış rapor
+- Üç kip: CLI, TUI (whiptail), GUI (yad); üçü de aynı fonksiyonları çağırır
+- Tarihli log kaydı
+
+## Ayarlar
+
+Ayarlar `ayarlar.conf` dosyasından okunur. Her biri ortam değişkeniyle de ezilebilir:
+
+```bash
+HEDEF_DIZIN=/tmp ./arac.sh --tara
+```
+
+| Değişken | Varsayılan | Açıklama |
+|---|---|---|
+| HEDEF_DIZIN | ~/test-dizin | Taranacak dizin |
+| LOG_DOSYASI | ~/izin-denetcisi.log | Log dosyası |
+| RAPOR_DOSYASI | ~/izin-raporu.txt | Rapor dosyası |
+| DIZIN_IZNI | 755 | Şablonda dizinlere verilen izin |
+| DOSYA_IZNI | 644 | Şablonda dosyalara verilen izin |
+| ONAY_ATLA | 0 | 1 yapılırsa onay sorulmaz |
+
+## Bağımlılıklar
+- Zorunlu (Pardus'ta hazır gelir): `find`, `stat`, `chmod`, `chown`, `grep`, `awk`, `sort`, `realpath`, `id`
+- Cron için: `crontab` (`cron` paketi)
+- Arayüzler için: `whiptail` (TUI), `yad` (GUI)
+- Geliştirme: `shellcheck`
+
+Testlerin gerçekleştirildiği sistem: GNU/Linux Pardus 25
 
 ## Kurulum
-```bash
 Kurulum adımlarını sağlayan terminal komutları aşağıdaki gibidir:
+```bash
 git clone https://github.com/ysfcl/BLM0365_Linux_Projesi.git
 cd BLM0365_Linux_Projesi
 chmod +x arac.sh test/hazirla.sh
@@ -18,36 +45,75 @@ sudo apt install yad whiptail
 ```
 
 ## Kullanım
-- ./arac.sh --tara
-- ./arac.sh --rapor
-- ./arac.sh --izin 600 dosya
-- ./arac.sh --sahip kullanici dosya   (root olması gerekir)
-- ./arac.sh --sablon [dizin]
-- ./arac.sh --cron-ekle "0 2 * * *"
-- ./arac.sh --cron-kaldir
+| Komut | Açıklama |
+|---|---|
+| `./arac.sh --yardim` | Yardım metni |
+| `./arac.sh --tara` | Taramaları ekrana yazar |
+| `./arac.sh --rapor` | Raporu dosyaya yazar |
+| `./arac.sh --son-rapor` | Son raporu gösterir |
+| `./arac.sh --izin 600 dosya` | Dosya iznini değiştirir |
+| `sudo HEDEF_DIZIN=$HOME/test-dizin ./arac.sh --sahip kullanici dosya` | Dosya sahibini değiştirir (root gerekir) |
+| `./arac.sh --sablon [dizin]` | İzin şablonunu uygular |
+| `./arac.sh --cron-ekle "0 2 * * *"` | Raporu crontab'a ekler |
+| `./arac.sh --cron-durum` | Zamanlanmış görevi gösterir |
+| `./arac.sh --cron-kaldir` | Zamanlanmış görevi kaldırır |
+| `./arac.sh --tui` | Terminal menüsü |
+| `./arac.sh --gui` | Grafik menü |
 
-## Bağımlılıklar
-- find
-- stat
-- chmod
-- chown
-- crontab
+Örnek çıktı:
 
-Sistemin Test Edildiği Sürüm: GNU/Linux Pardus 25 
+```
+$ ./arac.sh --tara
+--- Herkese yazılabilir dosyalar ---
+/home/user/test-dizin/herkes-yazar.txt
+...
+```
 
 ## Zorunlu özellikler tablosu
-| No | Özellik | Dosya / fonksiyon |
-|----|---------|-------------------|
-| 1 | Üç çalışma kipi | arac.sh: cron_ekle, cron_kaldir |
-| 2 | Cron ile zamanlama | arac.sh: cron_ekle, cron_kaldir |
-| 3 | Günlük (log) tutma | arac.sh: log_yaz, hata_cik |
-| 4 | Fonksiyonlar | arac.sh |
-| 5 | Koşul ve döngüler | arac.sh: bagimlilik_kontrol (for), hedef_kontrol (if), main (case) |
-| 6 | Dizi | arac.sh: GEREKLI_ARACLAR |
-| 7 | Pipe zinciri | arac.sh: izin_dagilimi (find, grep, sort, awk, sort) |
-| 8 | Düzenli ifade | arac.sh: izin_dagilimi (grep -E), cron_ekle (=~), izin_degistir (=~) |
-| 9 | Ayarlar | ayarlar.conf |
-| 10 | Hata kontrolü | arac.sh: hata_cik, bagimlilik_kontrol, hedef_kontrol, izin_degistir, sahip_degistir, sablon_uygula (girdi doğrulama, root kontrolü) |
+| No | Özellik | Dosya | Satır | Fonksiyon / açıklama |
+|----|---------|-------|-------|----------------------|
+| 1 | Üç çalışma kipi | arac.sh | XX | main (CLI), tui_menu (whiptail), gui_menu (yad) |
+| 2 | Cron ile zamanlama | arac.sh | XX | cron_ekle, cron_kaldir, cron_durumu |
+| 3 | Günlük (log) tutma | arac.sh | XX | log_yaz (`>>`), hata_cik; tarama komutlarında `2>>` |
+| 4 | Fonksiyonlar | arac.sh | XX | log_yaz, tara_hepsi, rapor_uret ve diğerleri |
+| 5 | Koşul ve döngüler | arac.sh | XX | hedef_kontrol (if), main (case), bagimlilik_kontrol (for), tui_menu (while) |
+| 6 | Dizi | arac.sh | XX | GEREKLI_ARACLAR |
+| 7 | Pipe zinciri | arac.sh | XX | izin_dagilimi (find, grep, sort, awk, sort) |
+| 8 | Düzenli ifade | arac.sh | XX | izin_dagilimi (grep -E), izin_degistir (=~), cron_ekle (=~) |
+| 9 | Ayarlar | ayarlar.conf | 1-10 | Ayar dosyası ve ortam değişkeni |
+| 10 | Hata kontrolü | arac.sh | XX | hata_cik, bagimlilik_kontrol, hedef_kontrol, izin_degistir, sahip_degistir, sablon_uygula |
+
+## Kısıtlar
+- `--sahip` için root gerekir. `sudo` ile çalıştırınca `$HOME` root'un ev dizinine döndüğü için hedef dizini açıkça verin (yukarıdaki örnek).
+- `--sablon` dosyaları 644 yaptığı için çalıştırma ve SUID bitlerini de kaldırır.
+- GUI kipi grafik ortam ister; yoksa `--tui` kullanın.
+
+## Dosya yapısı
+```
+BLM0365_Linux_Projesi/
+├── arac.sh          # ana betik
+├── ayarlar.conf     # ayarlar
+├── test/hazirla.sh  # test dizinini hazırlar
+├── docs/            # ekran görüntüleri
+└── README.md
+```
 
 ## Ekran görüntüleri
+###CLI
+![Yardım Kipi](docs/yardim.jpeg)
+![Tarama Kipi](docs/tara.jpeg)
+![Rapor Kipi](docs/rapor.jpeg)
+![Şablon Kipi](docs/sablon.jpeg)
+![Cron Kipi](docs/cron.jpeg)
+![Geçersiz Kip Örneği](docs/gecersiz_kip.jpeg)
+
+### TUI
+![TUI ana menüsü](docs/tui.jpeg)
+
+### GUI
+![GUI ana menüsü](docs/gui.jpeg)
+
 ## Tanıtım videosu
+[Youtube bağlantısı](VIDEO_LINKI)
+
+Geliştirme sürecinde yapay zeka araçlarından faydalanılmıştır.
