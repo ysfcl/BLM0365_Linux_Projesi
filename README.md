@@ -137,6 +137,6 @@ BLM0365_Linux_Projesi/
 ![GUI ana menüsü](docs/gui.jpeg)
 
 ## Tanıtım videosu
-[Youtube bağlantısı](VIDEO_LINKI)
+[Youtube bağlantısı](https://youtu.be/er9o9lvmkno)
 
 Geliştirme sürecinde yapay zeka araçlarından faydalanılmıştır.
