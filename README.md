@@ -99,18 +99,41 @@ BLM0365_Linux_Projesi/
 ```
 
 ## Ekran görüntüleri
-###CLI
+### CLI
+**Yardım**
+
 ![Yardım Kipi](docs/yardim.jpeg)
+
+**Tarama**
+
 ![Tarama Kipi](docs/tara.jpeg)
+
+**Rapor**
+
 ![Rapor Kipi](docs/rapor.jpeg)
+
+**Şablon uygulama**
+
 ![Şablon Kipi](docs/sablon.jpeg)
+
+**Cron**
+
 ![Cron Kipi](docs/cron.jpeg)
+
+**Geçersiz parametre örneği**
+
 ![Geçersiz Kip Örneği](docs/gecersiz_kip.jpeg)
 
 ### TUI
+
+**TUI ana menüsü**
+
 ![TUI ana menüsü](docs/tui.jpeg)
 
 ### GUI
+
+**GUI ana menüsü**
+
 ![GUI ana menüsü](docs/gui.jpeg)
 
 ## Tanıtım videosu
