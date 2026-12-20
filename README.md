@@ -72,16 +72,16 @@ $ ./arac.sh --tara
 ## Zorunlu özellikler tablosu
 | No | Özellik | Dosya | Satır | Fonksiyon / açıklama |
 |----|---------|-------|-------|----------------------|
-| 1 | Üç çalışma kipi | arac.sh | XX | main (CLI), tui_menu (whiptail), gui_menu (yad) |
-| 2 | Cron ile zamanlama | arac.sh | XX | cron_ekle, cron_kaldir, cron_durumu |
-| 3 | Günlük (log) tutma | arac.sh | XX | log_yaz (`>>`), hata_cik; tarama komutlarında `2>>` |
-| 4 | Fonksiyonlar | arac.sh | XX | log_yaz, tara_hepsi, rapor_uret ve diğerleri |
-| 5 | Koşul ve döngüler | arac.sh | XX | hedef_kontrol (if), main (case), bagimlilik_kontrol (for), tui_menu (while) |
-| 6 | Dizi | arac.sh | XX | GEREKLI_ARACLAR |
-| 7 | Pipe zinciri | arac.sh | XX | izin_dagilimi (find, grep, sort, awk, sort) |
-| 8 | Düzenli ifade | arac.sh | XX | izin_dagilimi (grep -E), izin_degistir (=~), cron_ekle (=~) |
-| 9 | Ayarlar | ayarlar.conf | 1-10 | Ayar dosyası ve ortam değişkeni |
-| 10 | Hata kontrolü | arac.sh | XX | hata_cik, bagimlilik_kontrol, hedef_kontrol, izin_degistir, sahip_degistir, sablon_uygula |
+| 1 | Üç çalışma kipi | arac.sh | 351 | main (CLI, 351), tui_menu (whiptail, 216), gui_menu (yad, 285) |
+| 2 | Cron ile zamanlama | arac.sh | 166 | cron_ekle (166), cron_kaldir (180), cron_durumu (189) |
+| 3 | Günlük (log) tutma | arac.sh | 16 | log_yaz (16, `>>`), hata_cik (22); tarama komutlarında `2>>` (42) |
+| 4 | Fonksiyonlar | arac.sh | 16 | log_yaz (16), tara_hepsi (62), rapor_uret (88) ve diğerleri |
+| 5 | Koşul ve döngüler | arac.sh | 123 | izin_degistir (if, 123), main (case, 357), bagimlilik_kontrol (for, 29), tui_menu (while, 221) |
+| 6 | Dizi | arac.sh | 5 | GEREKLI_ARACLAR |
+| 7 | Pipe zinciri | arac.sh | 78 | izin_dagilimi (find, grep, sort, awk, sort) |
+| 8 | Düzenli ifade | arac.sh | 81 | izin_dagilimi (grep -E, 81), izin_degistir (=~, 120), cron_ekle (=~, 169) |
+| 9 | Ayarlar | ayarlar.conf | 4-10 | Ayar dosyası ve ortam değişkeni |
+| 10 | Hata kontrolü | arac.sh | 22 | hata_cik (22), bagimlilik_kontrol (29), hedef_kontrol (36), izin_degistir (118), sahip_degistir (132), sablon_uygula (147) |
 
 ## Kısıtlar
 - `--sahip` için root gerekir. `sudo` ile çalıştırınca `$HOME` root'un ev dizinine döndüğü için hedef dizini açıkça verin (yukarıdaki örnek).
